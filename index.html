@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ハンドドリップタイマー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ドリップ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1912">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3ebe1,#1a110d);--ink:light-dark(#24150f,#f3e6d8);
+--band:#2a1912;--bandink:#f6e9da;--sub:light-dark(#7a5a46,#b89a83);
+--card:light-dark(#fffaf4,#251812);--line:light-dark(#e2d3c3,#3a271e);
+--acc:#16c1ae;--hot:#ff6a3d;--tan:#c89b6d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.num{font-family:Outfit,"Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--band);color:var(--bandink);padding:14px 16px 0}
+header .in,main{max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0;line-height:1.2;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+h1 small{font-size:13px;color:var(--tan);font-weight:500}
+#stage{background:var(--band);color:var(--bandink);padding:8px 16px 22px}
+#stage .in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+
+.ring{position:relative;width:min(100%,400px);aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16%}
+#pourNo{font-size:20px;font-weight:700;color:var(--tan)}
+#pct{font-size:clamp(64px,17vw,112px);font-weight:800;line-height:1;letter-spacing:-.02em}
+#pct span{font-size:.4em;margin-left:2px}
+#grams{font-size:15px;color:#d9c3ad}
+#clock{font-size:15px;color:#d9c3ad;margin-top:4px}
+.side{display:flex;flex-direction:column;gap:14px}
+.next{background:#3a241a;border-radius:16px;padding:16px 18px}
+.next .lab{font-size:14px;color:var(--tan)}
+#cd{font-size:clamp(56px,13vw,88px);font-weight:800;line-height:1}
+#cd small{font-size:.35em;margin-left:4px;font-weight:700}
+#nextTxt{font-size:16px;margin-top:4px}
+.flash .next{background:var(--acc);color:#05231f}.flash .next .lab{color:#05231f}
+.ctrl{display:flex;gap:10px}
+.ctrl button{flex:1;min-height:56px;border-radius:14px;border:0;font-size:18px;font-weight:700}
+#go{background:var(--acc);color:#04211d}
+#reset{background:#4a3024;color:var(--bandink)}
+.sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#d9c3ad}
+.sum b{color:var(--bandink);font-size:16px}
+#steps{display:flex;flex-direction:column;gap:6px}
+.st{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7.5em;gap:8px;align-items:center;font-size:14px}
+.st .bar{height:12px;background:#3a241a;border-radius:6px;overflow:hidden;position:relative}
+.st .bar i{position:absolute;top:0;bottom:0;background:var(--tan);border-radius:6px}
+.st.on .bar i{background:var(--acc)}.st.done{opacity:.5}
+.st .r{text-align:end}
+main{padding:18px 16px 40px}
+section{margin-bottom:22px}
+h2{font-size:18px;margin:0 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h2 small{font-size:13px;color:var(--sub);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:var(--bandink)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#04211d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#04211d}}
+.chip:focus-visible,.ctrl button:focus-visible,.rc:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rc{text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;min-height:44px}
+.rc b{display:block;font-size:16px}
+.rc span{display:block;font-size:13px;color:var(--sub)}
+.tags{display:flex!important;gap:6px;margin:4px 0 2px}.tags em{font-style:normal;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--line);color:var(--ink)}.tags .ro浅{background:#f2c94c;color:#3a2a00}.tags .ac{background:#ff6a3d;color:#fff}.tags .ba{background:#16c1ae;color:#04211d}.tags .ro深{background:#4a3024;color:#f6e9da}
+.rc[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+#grindNote{font-size:14px;color:var(--sub);margin-top:6px}
+.note{font-size:13px;color:var(--sub)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.opts label{display:flex;gap:6px;align-items:center;min-height:44px}
+.opts input{width:20px;height:20px;accent-color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#tip{font-size:16px;font-weight:700;color:var(--bandink);min-height:1.5em}
+@media(max-width:760px){
+ header{padding:8px 14px 0}h1{font-size:16px}
+ #stage{padding:6px 14px 12px}
+ #stage .in{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"ring next" "tip tip" "ctrl ctrl" "sum sum" "steps steps";gap:8px 12px}
+ .side{display:contents}.ring{grid-area:ring;width:min(100%,38svh)}.next{grid-area:next;padding:10px 12px}#tip{grid-area:tip;font-size:15px}.ctrl{grid-area:ctrl}.sum{grid-area:sum;font-size:13px;gap:2px 12px}#steps{grid-area:steps;gap:3px}
+ .ring .c{padding:14%}#pourNo{font-size:15px}#pct{font-size:min(15vw,7.5svh)}#grams,#clock{font-size:13px;margin:0}
+ #cd{font-size:min(15vw,8svh)}#nextTxt{font-size:13px}.next .lab{font-size:13px}
+ .ctrl button{min-height:48px;font-size:17px}
+ .st{font-size:13px;grid-template-columns:3.2em minmax(0,1fr) 7em}.st .bar{height:9px}
+ .sum span:last-child{flex-basis:100%}
+}
+header{padding-top:calc(8px + env(safe-area-inset-top))!important}
+header,#stage,main{padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+html{background:#2a1912}body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>ハンドドリップタイマー <small id="rname"></small></h1></div></header>
+
+<div id="stage"><div class="in">
+  <div class="ring">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#3a241a" stroke-width="7"/>
+      <circle id="arcT" cx="50" cy="50" r="45" fill="none" stroke="#6b4a37" stroke-width="7" stroke-dasharray="0 999"/>
+      <circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="#16c1ae" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 999"/>
+    </svg>
+    <div class="c">
+      <div id="pourNo">スタートで1投目</div>
+      <div id="pct" class="num">0<span>%</span></div>
+      <div id="grams" class="num"></div>
+      <div id="clock" class="num">0:00</div>
+    </div>
+  </div>
+  <div class="side">
+    <div id="tip"></div>
+    <div class="next" aria-live="polite">
+      <div class="lab" id="nextLab">次のステップまで</div>
+      <div id="cd" class="num">--<small>秒</small></div>
+      <div id="nextTxt">準備ができたらスタート</div>
+    </div>
+    <div class="ctrl"><button id="go">スタート</button><button id="reset">リセット</button></div>
+    <div class="sum" id="sum"></div>
+    <div id="steps"></div>
+  </div>
+</div></div>
+
+<main>
+  <section>
+    <h2>レシピ <small>押すと下の設定がそのレシピの値になります</small></h2>
+    <div class="chips" id="flt" style="margin-bottom:10px"></div>
+    <div id="recipes"></div>
+    <p class="note">公開されている手順や定番の考え方を「総湯量の何%まで」に直した目安です。浅煎りで酸っぱすぎるときは湯温を上げるか1〜2クリック細かく、渋いときは粗くしてください。</p>
+  </section>
+  <section><h2>豆の量</h2><div class="chips" id="dose"></div></section>
+  <section><h2>豆：お湯の比率 <small id="ratioNote"></small></h2><div class="chips" id="ratio"></div></section>
+  <section><h2>お湯の温度</h2><div class="chips" id="temp"></div></section>
+  <section><h2>コマンダンテ C40 クリック数 <small>ゼロ（いちばん締めた所）からのクリック</small></h2><div class="chips" id="clicks"></div><div id="grindNote"></div></section>
+  <section><h2>アラート</h2>
+    <div class="opts">
+      <label><input type="checkbox" id="oSound" checked>音</label>
+      <label><input type="checkbox" id="oPre" checked>3秒前から予告音</label>
+      <label><input type="checkbox" id="oVib" checked>振動（対応端末）</label>
+    </div>
+    <p class="note">音はスタートを押したときに有効になります。スマホは消音モードだと鳴らないことがあります。</p>
+  </section>
+</main>
+
+<script>
+{
+const R=[
+ // ── CAFEC フラワードリッパー＋アバカフィルター（浅煎り向け）
+ {id:'cf1',n:'フラワー×アバカ 基本',w:'CAFEC 推奨の淹れ方に近い標準',d:'CAFEC フラワードリッパー＋アバカフィルター',ro:'浅',a:1,cf:1,r:16,t:93,c:22,end:180,
+  s:[[0,13,'蒸らし（40秒）'],[40,40,'2投目（円を描く）'],[70,70,'3投目'],[100,100,'4投目']]},
+ {id:'cf2',n:'フラワー×アバカ 酸味くっきり',w:'高温・細め・短時間でフルーツの酸を立てる',d:'CAFEC フラワードリッパー＋アバカフィルター',ro:'浅',a:1,cf:1,r:15,t:95,c:20,end:150,
+  s:[[0,15,'蒸らし'],[30,50,'2投目（太めに勢いよく）'],[55,100,'3投目']]},
+ {id:'cf3',n:'フラワー×アバカ 一投注ぎ',w:'リブの速い流れを生かしたジューシーな一杯',d:'CAFEC フラワードリッパー＋アバカフィルター',ro:'浅',a:1,cf:1,r:16,t:94,c:22,end:165,
+  s:[[0,15,'蒸らし（軽く回す）'],[40,100,'中心から一気に（最後に回す）']]},
+ {id:'cf4',n:'フラワー×アバカ 甘い酸',w:'やや低温・多投で酸をまるく、甘さを残す',d:'CAFEC フラワードリッパー＋アバカフィルター',ro:'浅',cf:1,r:16,t:88,c:22,end:210,
+  s:[[0,12,'蒸らし'],[45,35,'2投目'],[80,60,'3投目'],[115,80,'4投目'],[150,100,'5投目']]},
+ {id:'cf5',n:'フラワー×アバカ 4:6',w:'4:6メソッドを酸味寄りでフラワーに',d:'CAFEC フラワードリッパー＋アバカフィルター',ro:'浅',a:1,cf:1,r:15,t:93,c:26,end:210,
+  s:[[0,23,'1投目（多め＝明るい酸）'],[45,40,'2投目（少なめ）'],[90,60,'3投目'],[135,80,'4投目'],[180,100,'5投目']]},
+ // ── 世界の著名バリスタ（大会・本人の公開レシピを%に直したもの）
+ {id:'peng',n:'ジョージ・ポン 2025',w:'中国・2025 世界ブリュワーズカップ優勝。最後だけ80℃に下げる',d:'ソロドリッパー（＋メロドリップ）',ro:'浅',a:1,b:1,r:14,t:96,c:22,end:135,
+  s:[[0,14,'蒸らし（96℃・やさしく3周）'],[30,57,'2投目（96℃・円を描く）'],[70,100,'3投目（80℃のお湯をそっと）']]},
+ {id:'wolf',n:'マーティン・ヴェルフル 2024',w:'オーストリア・2024 世界ブリュワーズカップ優勝',d:'オレア V4（速いフィルター）',ro:'浅',a:1,b:1,r:16,t:93,c:21,end:143,
+  s:[[0,22,'蒸らし（渦巻き）'],[40,44,'2投目'],[80,63,'3投目'],[120,100,'4投目（多め）']]},
+ {id:'medi',n:'カルロス・メディナ 2023',w:'チリ・2023 世界ブリュワーズカップ優勝。同量5投、30秒おき',d:'オリガミ エアー S',ro:'浅',a:1,b:1,r:16,t:91,c:24,end:160,
+  s:[[0,20,'1投目（外→内へ渦巻き）'],[30,40,'2投目'],[60,60,'3投目'],[90,80,'4投目'],[120,100,'5投目']]},
+ {id:'win',n:'マット・ウィントン 2021',w:'スイス・2021 世界ブリュワーズカップ優勝。5投均等',d:'ハリオ V60',ro:'浅',b:1,r:15,t:93,c:30,end:210,
+  s:[[0,20,'1投目（中心→外へ勢いよく）'],[30,40,'2投目'],[70,60,'3投目（落ちきってから）'],[100,80,'4投目'],[135,100,'5投目']]},
+ {id:'fuka',n:'深堀絵美 2018',w:'スイス・2018 世界ブリュワーズカップ優勝。止水と透過を切り替え',d:'ジーナ（止水できるドリッパー）',ro:'浅',b:1,r:13,t:80,c:32,end:175,
+  s:[[0,23,'1投目（80℃・止水して浸す）'],[45,68,'2投目（95℃・開けて落としながら）'],[105,100,'3投目（80℃・止水して浸す）'],[150,100,'弁を開けて落とす']]},
+ {id:'chad',n:'チャド・ワン 2017',w:'台湾・2017 世界ブリュワーズカップ優勝。細挽き・中心注ぎ',d:'ハリオ V60（陶器）',ro:'浅',a:1,b:1,r:16.7,t:93,c:15,end:130,
+  s:[[0,12,'蒸らし（渦巻き）'],[30,100,'中心に40〜45秒かけて注ぐ']]},
+ {id:'46b',n:'粕谷哲 4:6 2016',w:'日本・2016 世界ブリュワーズカップ優勝。前半40%で味、後半60%で濃さ',d:'ハリオ V60',ro:'中',b:1,r:15,t:92,c:30,end:210,
+  s:[[0,17,'1投目'],[45,40,'2投目'],[90,60,'3投目'],[135,80,'4投目'],[180,100,'5投目']]},
+ // ── 浅煎り・酸味
+ {id:'46a',n:'粕谷哲 4:6（酸味寄り）',w:'日本・2016 世界ブリュワーズカップ優勝。1投目を多くすると明るい酸に',b:1,d:'V60 などの円すい形',ro:'浅',a:1,r:15,t:93,c:28,end:210,
+  s:[[0,23,'1投目（多め）'],[45,40,'2投目（少なめ）'],[90,60,'3投目'],[135,80,'4投目'],[180,100,'5投目']]},
+ {id:'nor',n:'北欧スタイル 浅煎り',w:'北欧のロースターに多い高温・薄めのクリアな一杯',d:'V60 などの円すい形',ro:'浅',a:1,r:17,t:96,c:22,end:210,
+  s:[[0,15,'蒸らし（スプーンで混ぜる）'],[45,60,'2投目'],[80,100,'3投目（最後に回す）']]},
+ {id:'pul',n:'6投パルス',w:'少しずつ注いで湯面を一定に。クリアな酸',d:'V60・フラワーなど',ro:'浅',a:1,r:16,t:94,c:22,end:195,
+  s:[[0,15,'蒸らし'],[35,32,'2投目'],[60,49,'3投目'],[85,66,'4投目'],[110,83,'5投目'],[135,100,'6投目']]},
+ {id:'fin',n:'細挽き・短時間',w:'酸味をいちばん強く出す。渋みが出たら1〜2クリック粗く',d:'V60・フラワーなど',ro:'浅',a:1,r:15,t:96,c:18,end:135,
+  s:[[0,15,'蒸らし'],[25,55,'2投目'],[50,100,'3投目']]},
+ {id:'rao',n:'スコット・ラオ 一投注ぎ',w:'米国・抽出理論の第一人者',b:1,d:'ハリオ V60',ro:'浅',a:1,r:16,t:96,c:24,end:180,
+  s:[[0,18,'蒸らし（混ぜる）'],[45,100,'一気に注ぐ（最後に回す）']]},
+ {id:'hof',n:'ジェームズ・ホフマン V60',w:'英国・2007 世界バリスタチャンピオン',b:1,d:'ハリオ V60',ro:'浅',r:16.7,t:96,c:25,end:210,
+  s:[[0,12,'蒸らし（回してなじませる）'],[45,60,'2投目'],[75,100,'3投目（最後に軽く回す）']]},
+ {id:'ori',n:'オリガミ 浅煎り',w:'オリガミ・日本。ウェーブ形フィルターで速く落とす',d:'オリガミドリッパー',ro:'浅',a:1,r:16,t:93,c:23,end:180,
+  s:[[0,13,'蒸らし'],[35,45,'2投目'],[65,75,'3投目'],[95,100,'4投目']]},
+ // ── 定番（中煎り〜深煎り）
+ {id:'har',n:'ハリオ V60 基本',w:'ハリオ・日本',d:'ハリオ V60',ro:'中',r:15,t:93,c:24,end:180,
+  s:[[0,13,'蒸らし'],[30,40,'2投目'],[60,70,'3投目'],[90,100,'4投目']]},
+ {id:'kal',n:'カリタ ウェーブ',w:'カリタ・日本',d:'カリタ ウェーブ',ro:'中',r:16,t:93,c:26,end:210,
+  s:[[0,15,'蒸らし'],[45,40,'2投目'],[75,65,'3投目'],[105,85,'4投目'],[135,100,'5投目']]},
+ {id:'chx',n:'ケメックス',w:'ケメックス・米国',d:'ケメックス',ro:'中',r:16,t:96,c:32,end:270,
+  s:[[0,10,'蒸らし'],[45,40,'2投目'],[90,70,'3投目'],[135,100,'4投目']]},
+ {id:'mel',n:'メリタ 1つ穴',w:'メリタ・ドイツ',d:'メリタ',ro:'深',r:15,t:90,c:26,end:180,
+  s:[[0,15,'蒸らし'],[30,100,'一度に注ぐ']]},
+ {id:'kis',n:'喫茶店の深煎り',w:'日本の喫茶店スタイル（低温・濃いめ）',d:'円すい形・ネル風',ro:'深',r:12,t:83,c:28,end:240,
+  s:[[0,10,'蒸らし（点滴のように）'],[40,40,'2投目（中心に細く）'],[90,70,'3投目'],[140,100,'4投目']]}
+];
+const ICEMEMO='お湯の量は総量の6割。残り4割の重さの氷をサーバーに入れておく';
+const FLT=[['all','すべて',r=>1],['light','浅煎り向き',r=>r.ro==='浅'],['acid','酸味しっかり',r=>r.a],['b','著名バリスタ',r=>r.b],['cf','フラワー×アバカ',r=>r.cf],['std','中〜深煎り',r=>r.ro!=='浅']];
+const DOSE=[10,12,13,15,17,18,20,22,25,30],RAT=[12,13,14,15,16,16.7,17,18],TMP=[80,83,85,88,90,91,92,93,94,95,96,98,100];
+const CLK=[];for(let i=10;i<=40;i++)CLK.push(i);
+const grind=c=>c<=12?['極細挽き','エスプレッソ向き']:c<=18?['細挽き','エアロプレス・モカポット向き']:c<=24?['中細挽き','V60・ハリオの標準']:c<=30?['中挽き','カリタ・4:6メソッド向き']:c<=35?['中粗挽き','ケメックス・大きめの量向き']:['粗挽き','フレンチプレス・コールドブリュー向き'];
+const $=i=>document.getElementById(i);
+let S={rec:'cf1',dose:15,ratio:16,temp:93,clicks:22,flt:'all'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('dripS')||'{}'))}catch(e){}
+const rec=()=>R.find(x=>x.id===S.rec)||R[0];
+const water=()=>{const r=rec(),w=S.dose*S.ratio;return r.ice?Math.round(w*.6):Math.round(w)};
+const save=()=>{try{localStorage.setItem('dripS',JSON.stringify(S))}catch(e){}};
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function chips(id,arr,key,lab){
+  $(id).innerHTML=arr.map(v=>`<button class="chip num" data-v="${v}" aria-pressed="${S[key]==v}">${lab(v)}</button>`).join('');
+}
+function drawSettings(){
+  const F=FLT.find(f=>f[0]===S.flt)||FLT[0];
+  $('flt').innerHTML=FLT.map(f=>`<button class="chip" data-f="${f[0]}" aria-pressed="${f===F}">${f[1]}（${R.filter(f[2]).length}）</button>`).join('');
+  $('recipes').innerHTML=R.filter(F[2]).map(r=>`<button class="rc" data-r="${r.id}" aria-pressed="${S.rec===r.id}"><b>${r.n}</b><span class="tags"><em class="ro${r.ro}">${r.ro}煎り</em>${r.a?'<em class="ac">酸味</em>':''}${r.b?'<em class="ba">バリスタ</em>':''}</span><span>${r.w}</span><span>${r.d}</span><span class="num">1:${r.r} ・ ${r.t}℃ ・ ${r.c}クリック ・ ${r.s.length}投 ・ ${fmt(r.end)}</span></button>`).join('');
+  chips('dose',DOSE,'dose',v=>v+'g');
+  chips('ratio',RAT,'ratio',v=>'1:'+v);
+  chips('temp',TMP,'temp',v=>v+'℃');
+  chips('clicks',CLK,'clicks',v=>v);
+  const g=grind(S.clicks);
+  $('grindNote').innerHTML=`<b>${S.clicks}クリック＝${g[0]}</b>（${g[1]}）`;
+  $('ratioNote').textContent=`豆${S.dose}g → お湯${water()}g`+(rec().ice?'＋氷'+Math.round(S.dose*S.ratio*.4)+'g':'');
+  $('rname').textContent=rec().n;
+  const r=rec();
+  $('sum').innerHTML=`<span>豆 <b class="num">${S.dose}g</b></span><span>お湯 <b class="num">${water()}g</b></span><span>比率 <b class="num">1:${S.ratio}</b></span><span>湯温 <b class="num">${S.temp}℃</b></span><span>C40 <b class="num">${S.clicks}</b>クリック</span>`+`<span>${r.d}</span>`+(r.ice?`<span>${ICEMEMO}</span>`:'');
+  drawSteps();
+}
+function drawSteps(){
+  const r=rec(),W=water();let p=0;
+  $('steps').innerHTML=r.s.map((s,i)=>{const h=`<div class="st" data-i="${i}"><span class="num">${fmt(s[0])}</span><div class="bar"><i style="left:${p}%;width:${s[1]-p}%"></i></div><span class="r num">${s[1]}%（${Math.round(W*s[1]/100)}g）</span></div>`;p=s[1];return h}).join('');
+}
+function pick(k,v){if(run.on)return;S[k]=v;save();drawSettings();render(0)}
+$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.flt=b.dataset.f;save();drawSettings()};
+$('recipes').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||run.on)return;const r=R.find(x=>x.id===b.dataset.r);Object.assign(S,{rec:r.id,ratio:r.r,temp:r.t,clicks:r.c});save();drawSettings();reset()};
+for(const[id,k]of[['dose','dose'],['ratio','ratio'],['temp','temp'],['clicks','clicks']])$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(b)pick(k,+b.dataset.v)};
+
+// タイマー
+const run={on:false,start:0,acc:0,step:-1,pre:-1,done:false};
+let ac=null,wl=null;
+function beep(f,d,v){if(!$('oSound').checked||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(v||.35,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function vib(p){if($('oVib').checked&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function alertStep(final){beep(final?660:880,.25);setTimeout(()=>beep(final?520:1175,.5),260);if(final)setTimeout(()=>beep(440,.8),560);vib(final?[300,120,300,120,500]:[250,100,250]);
+  $('stage').classList.add('flash');setTimeout(()=>$('stage').classList.remove('flash'),1200)}
+const now=()=>run.acc+(run.on?(performance.now()-run.start)/1000:0);
+function render(t){
+  const r=rec(),W=water();let i=-1;
+  for(let k=0;k<r.s.length;k++)if(t>=r.s[k][0])i=k;
+  const started=run.on||run.acc>0;
+  const C=2*Math.PI*45;
+  if(!started){i=-1}
+  const cur=i>=0?r.s[i]:null,nx=r.s[i+1];
+  // 円: 進んだ時間の割合と、今の目標%
+  const target=cur?cur[1]:r.s[0][1];
+  $('arcT').setAttribute('stroke-dasharray',`${C*target/100} ${C}`);
+  $('arc').setAttribute('stroke-dasharray',`${C*Math.min(1,t/r.end)} ${C}`);
+  if(!started){$('pourNo').textContent='1投目';$('pct').innerHTML=`${r.s[0][1]}<span>%</span>`;$('grams').textContent=`${Math.round(W*r.s[0][1]/100)}gまで`;$('tip').textContent='スタートと同時に：'+r.s[0][2];}
+  else if(t>=r.end){$('pourNo').textContent='完成';$('pct').innerHTML=`100<span>%</span>`;$('grams').textContent=`${W}g`;$('tip').textContent='落ちきりました';}
+  else{const prev=i>0?r.s[i-1][1]:0;
+    $('pourNo').textContent=cur[1]===prev?'待つ':`${i+1}投目`;$('tip').textContent=cur[2];
+    $('pct').innerHTML=`${cur[1]}<span>%</span>`;
+    $('grams').textContent=`${Math.round(W*cur[1]/100)}gまで（+${Math.round(W*(cur[1]-prev)/100)}g）`;}
+  $('clock').textContent=fmt(t)+' / '+fmt(r.end);
+  // 次のステップまで
+  if(!started){$('nextLab').textContent='次のステップまで';$('cd').innerHTML='--<small>秒</small>';$('nextTxt').textContent=`スタートで${r.s[0][1]}%まで注ぐ`}
+  else if(t>=r.end){$('nextLab').textContent='おつかれさまでした';$('cd').innerHTML='0<small>秒</small>';$('nextTxt').textContent='ドリッパーを外してください'}
+  else{const nt=nx?nx[0]:r.end,left=Math.ceil(nt-t);
+    $('nextLab').textContent=nx?`${i+2}投目まで`:'落ちきりまで';
+    $('cd').innerHTML=`${left}<small>秒</small>`;
+    $('nextTxt').textContent=nx?`次は ${nx[1]}%まで（${Math.round(W*nx[1]/100)}g）`:'落ちきるのを待つ';}
+  document.querySelectorAll('.st').forEach(e=>{const k=+e.dataset.i;e.classList.toggle('on',started&&k===i&&t<r.end);e.classList.toggle('done',started&&(k<i||t>=r.end))});
+  return i;
+}
+function tick(){
+  if(!run.on)return;
+  const r=rec(),t=now(),i=render(t);
+  if(i!==run.step){if(run.step!==-1||i>0)alertStep(false);run.step=i}
+  const nt=r.s[i+1]?r.s[i+1][0]:r.end,left=Math.ceil(nt-t);
+  if($('oPre').checked&&left<=3&&left>=1&&run.pre!==nt*10+left){run.pre=nt*10+left;beep(660,.12,.2)}
+  if(t>=r.end){alertStep(true);run.acc=r.end;run.on=false;$('go').textContent='もう一杯';relWL();return}
+  requestAnimationFrame(tick);
+}
+async function getWL(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+function relWL(){try{wl?.release()}catch(e){}wl=null}
+$('go').onclick=()=>{
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  const r=rec();
+  if(run.on){run.acc=now();run.on=false;$('go').textContent='再開';relWL();return}
+  if(run.acc>=r.end)reset();
+  const first=run.acc===0;
+  run.on=true;run.start=performance.now();$('go').textContent='一時停止';getWL();
+  if(first){run.step=0;alertStep(false)}
+  tick();
+};
+function reset(){run.on=false;run.acc=0;run.step=-1;run.pre=-1;$('go').textContent='スタート';relWL();render(0)}
+$('reset').onclick=reset;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{ac&&ac.resume()}catch(e){}if(run.on)getWL()}});
+drawSettings();render(0);
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
